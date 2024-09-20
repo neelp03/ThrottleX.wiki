@@ -9,12 +9,13 @@ The overall architecture of ThrottleX, which shows how it interacts with clients
 ```mermaid
 graph TD;
     Client -->|Sends API Request| ThrottleX
-    ThrottleX -->|Check Rate Limit| Redis[(Redis Database)]
-    ThrottleX -->|Authenticate API Key| Postgres[(PostgreSQL Database)]
-    ThrottleX -->|Forward Valid Request| Backend[(Backend API)]
-    ThrottleX -->|Log Request| Prometheus[(Prometheus Monitoring)]
-    Prometheus -->|Visualize Metrics| Grafana[(Grafana Dashboard)]
+    ThrottleX -->|Check Rate Limit| Redis[(Redis)]
+    ThrottleX -->|Authenticate API Key| Postgres[(PostgreSQL)]
+    ThrottleX -->|Forward Valid Request| Backend
+    ThrottleX -->|Log Request| Prometheus
+    Prometheus -->|Monitor| Grafana
 ```
+
 
 **Description**:  
 This diagram shows the flow of a client request through the ThrottleX system. The request is rate-limited by Redis, authenticated using PostgreSQL, and then passed to the backend service. Prometheus logs all relevant performance metrics, which can be visualized via Grafana.
@@ -93,8 +94,8 @@ This diagram highlights the interaction between ThrottleX and the various system
 ```mermaid
 flowchart LR
     Client --> ThrottleX
-    ThrottleX --> Redis
-    ThrottleX --> Postgres
+    ThrottleX --> Redis[(Redis)]
+    ThrottleX --> Postgres[(PostgreSQL)]
     ThrottleX --> Prometheus
     ThrottleX --> Backend
     Prometheus --> Grafana
