@@ -122,4 +122,4 @@ This section will be updated with detailed designs for the rate-limiting algorit
 ---
 
 ### Final Notes:
-These diagrams and descriptions provide an overview of ThrottleX’s system architecture. As the project evolves, this documentation will be updated to reflect new features and enhancements.
+These diagrams and descriptions provide an overview of ThrottleX’s system architecture. Project is still in design stages and very very early development. As the project evolves, this documentation will be updated to reflect new features and enhancements.
