@@ -4,6 +4,7 @@ Welcome to the ThrottleX project wiki! Below you'll find a detailed overview of 
 
 > Note: I used mermaid.js to create all diagrams and it renders directly into github markdown files. It's pretty cool, check them out!
 
+
 ---
 
 ## 1. System Architecture
@@ -15,11 +16,10 @@ graph TD;
     Client -->|Sends API Request| ThrottleX
     ThrottleX -->|Check Rate Limit| InMemory[(In-Memory Store)]
     ThrottleX -->|Check Rate Limit| Redis[(Redis)]
-    ThrottleX -->|Forward Valid Request| Backend
 ```
 
 **Description**:  
-This diagram shows the flow of a client request through the ThrottleX system. The request is rate-limited by either the in-memory store or Redis, depending on the configuration, and then passed to the backend service if allowed.
+This diagram shows the flow of a client request through the ThrottleX system. The request is rate-limited by either the in-memory store or Redis, depending on the configuration.
 
 ---
 
@@ -33,7 +33,6 @@ sequenceDiagram
     participant T as ThrottleX
     participant IM as In-Memory Store
     participant R as Redis
-    participant B as Backend API
 
     C->>T: API Request
     alt Using In-Memory Store
@@ -43,8 +42,6 @@ sequenceDiagram
             T-->>C: 429 Too Many Requests
         else Within Limit
             IM-->>T: Request Allowed
-            T->>B: Forward Request to Backend
-            B-->>T: Response
             T-->>C: Forward Response
         end
     else Using Redis Store
@@ -54,15 +51,13 @@ sequenceDiagram
             T-->>C: 429 Too Many Requests
         else Within Limit
             R-->>T: Request Allowed
-            T->>B: Forward Request to Backend
-            B-->>T: Response
             T-->>C: Forward Response
         end
     end
 ```
 
 **Description**:  
-This flow diagram details the interactions for each request. Depending on the configured storage backend, ThrottleX checks if the request exceeds rate limits using either the in-memory store or Redis. If the request is allowed, it is forwarded to the backend API, and the response is sent back to the client.
+This flow diagram details the interactions for each request. Depending on the configured storage backend, ThrottleX checks if the request exceeds rate limits using either the in-memory store or Redis. If the request is allowed, the response is sent back to the client.
 
 ---
 
@@ -100,14 +95,12 @@ flowchart LR
     Client --> ThrottleX
     ThrottleX --> InMemory[(In-Memory Store)]
     ThrottleX --> Redis[(Redis)]
-    ThrottleX --> Backend
 ```
 
 **Description**:  
 This component interaction diagram shows how the different components of the ThrottleX system interact:
 - **Client** sends requests to **ThrottleX**.
 - **ThrottleX** queries either **In-Memory Store** or **Redis** for rate-limiting data.
-- **Backend** API handles the business logic once the request is allowed.
 
 ---
 
