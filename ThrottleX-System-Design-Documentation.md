@@ -1,62 +1,83 @@
-## ThrottleX Project Wiki: System Architecture and Technical Overview
+## **ThrottleX System Design Documentation**
 
-Welcome to the ThrottleX project wiki! Here you'll find a detailed overview of the architecture, flow, and components of ThrottleX. Below are the key diagrams that illustrate the system's design, interactions, and technologies used.
+Welcome to the ThrottleX project wiki! Below you'll find a detailed overview of the architecture, flow, and components of ThrottleX, including diagrams created using Mermaid.js to illustrate the system's design and interactions.
 
-> **Note**: I used Mermaid.js to create these diagrams. Check it out; it's pretty cool for visualizing complex systems.
+> Note: I used mermaid.js to create all diagrams and it renders directly into github markdown files. It's pretty cool, check them out!
 
 ---
 
 ## 1. System Architecture
 
-This diagram provides an overview of the architecture of ThrottleX, showing how it interacts with clients and Redis.
+This diagram provides an overview of the architecture of ThrottleX, showing how it interacts with clients, in-memory storage, and Redis.
 
 ```mermaid
 graph TD;
     Client -->|Sends API Request| ThrottleX
+    ThrottleX -->|Check Rate Limit| InMemory[(In-Memory Store)]
     ThrottleX -->|Check Rate Limit| Redis[(Redis)]
     ThrottleX -->|Forward Valid Request| Backend
 ```
 
 **Description**:  
-This diagram shows the flow of a client request through the ThrottleX system. The request is rate-limited by Redis and then passed to the backend service.
+This diagram shows the flow of a client request through the ThrottleX system. The request is rate-limited by either the in-memory store or Redis, depending on the configuration, and then passed to the backend service if allowed.
 
 ---
 
 ## 2. Request Flow
 
-The step-by-step flow of a single API request as it passes through ThrottleX, showing how rate limits are checked.
+The step-by-step flow of a single API request as it passes through ThrottleX, showing how rate limits are checked using both in-memory and Redis storage.
 
 ```mermaid
 sequenceDiagram
     participant C as Client
     participant T as ThrottleX
+    participant IM as In-Memory Store
     participant R as Redis
     participant B as Backend API
 
     C->>T: API Request
-    T->>R: Check Rate Limit
-    alt Limit Exceeded
-        R-->>T: Rate Limit Exceeded
-        T-->>C: 429 Too Many Requests
-    else Within Limit
-        R-->>T: Request Allowed
-        T->>B: Forward Request to Backend
-        B-->>T: Response
-        T-->>C: Forward Response
+    alt Using In-Memory Store
+        T->>IM: Check Rate Limit
+        alt Limit Exceeded
+            IM-->>T: Rate Limit Exceeded
+            T-->>C: 429 Too Many Requests
+        else Within Limit
+            IM-->>T: Request Allowed
+            T->>B: Forward Request to Backend
+            B-->>T: Response
+            T-->>C: Forward Response
+        end
+    else Using Redis Store
+        T->>R: Check Rate Limit
+        alt Limit Exceeded
+            R-->>T: Rate Limit Exceeded
+            T-->>C: 429 Too Many Requests
+        else Within Limit
+            R-->>T: Request Allowed
+            T->>B: Forward Request to Backend
+            B-->>T: Response
+            T-->>C: Forward Response
+        end
     end
 ```
 
 **Description**:  
-This flow diagram details the interactions for each request. First, ThrottleX checks if the request exceeds rate limits using Redis. If the request is allowed, it is forwarded to the backend API, and the response is sent back to the client.
+This flow diagram details the interactions for each request. Depending on the configured storage backend, ThrottleX checks if the request exceeds rate limits using either the in-memory store or Redis. If the request is allowed, it is forwarded to the backend API, and the response is sent back to the client.
 
 ---
 
 ## 3. Data Storage and Rate Limiting Policy
 
-This diagram illustrates how Redis is used to store rate limits and how the data is structured.
+This diagram illustrates how both in-memory and Redis are used to store rate limits and how the data is structured.
 
 ```mermaid
 erDiagram
+    InMemory {
+        string key PK
+        int request_count
+        timestamp expiration_time
+    }
+    
     Redis {
         string key PK
         int request_count
@@ -65,7 +86,8 @@ erDiagram
 ```
 
 **Description**:  
-- **Redis**: Stores rate-limiting data, such as the current request count and expiration time for each API key.
+- **In-Memory Store**: Stores rate-limiting data, such as the current request count and expiration time for each API key, within the application memory. Suitable for single-instance setups.
+- **Redis**: Stores rate-limiting data in a distributed manner, allowing multiple instances of ThrottleX to share the rate-limiting state. Suitable for distributed systems.
 
 ---
 
@@ -76,6 +98,7 @@ This diagram highlights the interaction between ThrottleX and the various system
 ```mermaid
 flowchart LR
     Client --> ThrottleX
+    ThrottleX --> InMemory[(In-Memory Store)]
     ThrottleX --> Redis[(Redis)]
     ThrottleX --> Backend
 ```
@@ -83,8 +106,8 @@ flowchart LR
 **Description**:  
 This component interaction diagram shows how the different components of the ThrottleX system interact:
 - **Client** sends requests to **ThrottleX**.
-- **ThrottleX** queries **Redis** for rate-limiting data.
-- **Backend** API handles the business logic.
+- **ThrottleX** queries either **In-Memory Store** or **Redis** for rate-limiting data.
+- **Backend** API handles the business logic once the request is allowed.
 
 ---
 
@@ -98,8 +121,8 @@ ThrottleX currently implements three core rate-limiting algorithms:
 
 ```mermaid
 flowchart TD
-    Request -->|Check Rate Limit| Redis
-    Redis -->|Within Limit?| Decision[Decision]
+    Request -->|Check Rate Limit| Store
+    Store -->|Within Limit?| Decision[Decision]
     Decision -->|Yes| Allow[Allow Request]
     Decision -->|No| Block[Block Request]
 ```
@@ -110,8 +133,8 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Request -->|Check Rate Limit| Redis
-    Redis -->|Calculate Sliding Window| Sliding[Sliding Window Logic]
+    Request -->|Check Rate Limit| Store
+    Store -->|Calculate Sliding Window| Sliding[Sliding Window Logic]
     Sliding -->|Within Limit?| Decision[Decision]
     Decision -->|Yes| Allow[Allow Request]
     Decision -->|No| Block[Block Request]
@@ -134,7 +157,7 @@ These rate-limiting algorithms are designed to handle different use cases, provi
 ---
 
 ### Future Updates:
-- Detailed designs for rate-limiting policies and caching mechanisms.
+- Detailed designs for additional rate-limiting policies and caching mechanisms.
 - gRPC and WebSocket support diagrams (future extensions).
 
 ---
