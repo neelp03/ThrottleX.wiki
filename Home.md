@@ -17,6 +17,7 @@ Welcome to the ThrottleX project wiki! This is your go-to resource for all thing
 
 - [System Architecture and Technical Overview](./ThrottleX-System-Design-Documentation) - Learn about the components, architecture, and flow of requests in ThrottleX.
 - [Installation and Setup](./Installation-and-Setup) - Instructions on how to set up ThrottleX in your environment.
+- [Examples](./ThrottleX-Examples) - Full examples of integrating ThrottleX with REST, gRPC, and GraphQL APIs
 - [Rate Limiting Algorithms](./Rate-Limiting-Algorithms-in-ThrottleX) - Detailed explanations of the rate-limiting algorithms currently implemented.
 - [Contributing to ThrottleX](./contributing) - Information for those interested in contributing to the project.
 
