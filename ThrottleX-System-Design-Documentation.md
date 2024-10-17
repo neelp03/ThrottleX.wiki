@@ -1,37 +1,36 @@
-A detailed overview of the architecture, flow, and components of ThrottleX. Below are the key diagrams that show the system's design, interactions, and technologies used.
+## ThrottleX Project Wiki: System Architecture and Technical Overview
 
-> fyi I made diagrams using mermaid.js. check it out, its pretty cool.
+Welcome to the ThrottleX project wiki! Here you'll find a detailed overview of the architecture, flow, and components of ThrottleX. Below are the key diagrams that illustrate the system's design, interactions, and technologies used.
+
+> **Note**: I used Mermaid.js to create these diagrams. Check it out; it's pretty cool for visualizing complex systems.
+
+---
 
 ## 1. System Architecture
 
-The overall architecture of ThrottleX, which shows how it interacts with clients, Redis, PostgreSQL, and monitoring tools like Prometheus and Grafana.
+This diagram provides an overview of the architecture of ThrottleX, showing how it interacts with clients and Redis.
 
 ```mermaid
 graph TD;
     Client -->|Sends API Request| ThrottleX
     ThrottleX -->|Check Rate Limit| Redis[(Redis)]
-    ThrottleX -->|Authenticate API Key| Postgres[(PostgreSQL)]
     ThrottleX -->|Forward Valid Request| Backend
-    ThrottleX -->|Log Request| Prometheus
-    Prometheus -->|Monitor| Grafana
 ```
 
-
 **Description**:  
-This diagram shows the flow of a client request through the ThrottleX system. The request is rate-limited by Redis, authenticated using PostgreSQL, and then passed to the backend service. Prometheus logs all relevant performance metrics, which can be visualized via Grafana.
+This diagram shows the flow of a client request through the ThrottleX system. The request is rate-limited by Redis and then passed to the backend service.
 
 ---
 
 ## 2. Request Flow
 
-The step-by-step flow of a single API request as it passes through ThrottleX, showing how rate limits are checked and how API key validation works.
+The step-by-step flow of a single API request as it passes through ThrottleX, showing how rate limits are checked.
 
 ```mermaid
 sequenceDiagram
     participant C as Client
     participant T as ThrottleX
     participant R as Redis
-    participant P as Postgres
     participant B as Backend API
 
     C->>T: API Request
@@ -41,27 +40,20 @@ sequenceDiagram
         T-->>C: 429 Too Many Requests
     else Within Limit
         R-->>T: Request Allowed
-        T->>P: Authenticate API Key
-        alt Auth Failed
-            P-->>T: Invalid API Key
-            T-->>C: 401 Unauthorized
-        else Auth Successful
-            P-->>T: API Key Valid
-            T->>B: Forward Request to Backend
-            B-->>T: Response
-            T-->>C: Forward Response
-        end
+        T->>B: Forward Request to Backend
+        B-->>T: Response
+        T-->>C: Forward Response
     end
 ```
 
 **Description**:  
-This flow diagram details the interactions for each request. First, ThrottleX checks if the request exceeds rate limits using Redis. If the request is allowed, ThrottleX authenticates the API key with PostgreSQL. Upon successful authentication, the request is forwarded to the backend API, and the response is sent back to the client.
+This flow diagram details the interactions for each request. First, ThrottleX checks if the request exceeds rate limits using Redis. If the request is allowed, it is forwarded to the backend API, and the response is sent back to the client.
 
 ---
 
 ## 3. Data Storage and Rate Limiting Policy
 
-This diagram illustrates how Redis and PostgreSQL are used to store rate limits and API keys, and the relationship between them.
+This diagram illustrates how Redis is used to store rate limits and how the data is structured.
 
 ```mermaid
 erDiagram
@@ -70,20 +62,10 @@ erDiagram
         int request_count
         timestamp expiration_time
     }
-    
-    Postgres {
-        string api_key PK
-        string user_id
-        string rate_limit_policy
-        string scopes
-    }
-    
-    Postgres ||--|| Redis : Manages
 ```
 
 **Description**:  
 - **Redis**: Stores rate-limiting data, such as the current request count and expiration time for each API key.
-- **PostgreSQL**: Manages user API keys, rate limit policies, and user authentication scopes. PostgreSQL manages the assignment of rate limits which are enforced by Redis.
 
 ---
 
@@ -95,32 +77,68 @@ This diagram highlights the interaction between ThrottleX and the various system
 flowchart LR
     Client --> ThrottleX
     ThrottleX --> Redis[(Redis)]
-    ThrottleX --> Postgres[(PostgreSQL)]
-    ThrottleX --> Prometheus
     ThrottleX --> Backend
-    Prometheus --> Grafana
 ```
 
 **Description**:  
 This component interaction diagram shows how the different components of the ThrottleX system interact:
 - **Client** sends requests to **ThrottleX**.
-- **ThrottleX** queries **Redis** for rate-limiting data, **Postgres** for authentication, and **Prometheus** for logging and monitoring.
-- **Backend** API handles the business logic, and **Grafana** visualizes the monitoring data.
+- **ThrottleX** queries **Redis** for rate-limiting data.
+- **Backend** API handles the business logic.
 
 ---
 
-## 5. Rate Limiting Algorithm Design (Planned)
+## 5. Rate Limiting Algorithm Design
 
-This section will be updated with detailed designs for the rate-limiting algorithms, including the **fixed window**, **sliding window**, and **token bucket** implementations.
+ThrottleX currently implements three core rate-limiting algorithms:
+
+### Fixed Window Rate Limiting
+
+- **Description**: Fixed Window rate limiting allows a fixed number of requests within a specific time window (e.g., 10 requests per minute). Once the limit is reached, any additional requests are blocked until the window resets.
+
+```mermaid
+flowchart TD
+    Request -->|Check Rate Limit| Redis
+    Redis -->|Within Limit?| Decision[Decision]
+    Decision -->|Yes| Allow[Allow Request]
+    Decision -->|No| Block[Block Request]
+```
+
+### Sliding Window Rate Limiting
+
+- **Description**: Sliding Window rate limiting provides more granular control by maintaining a sliding window of time to smooth out request bursts. The limit is calculated over a rolling period, which helps distribute the load more evenly.
+
+```mermaid
+flowchart TD
+    Request -->|Check Rate Limit| Redis
+    Redis -->|Calculate Sliding Window| Sliding[Sliding Window Logic]
+    Sliding -->|Within Limit?| Decision[Decision]
+    Decision -->|Yes| Allow[Allow Request]
+    Decision -->|No| Block[Block Request]
+```
+
+### Token Bucket Rate Limiting
+
+- **Description**: The Token Bucket algorithm allows for a burst of requests if there are enough tokens in the bucket. Tokens are refilled at a steady rate, and requests consume tokens until they are depleted.
+
+```mermaid
+flowchart TD
+    Request -->|Consume Token| Bucket[Token Bucket]
+    Bucket -->|Tokens Available?| Decision[Decision]
+    Decision -->|Yes| Allow[Allow Request]
+    Decision -->|No| Block[Block Request]
+```
+
+These rate-limiting algorithms are designed to handle different use cases, providing flexibility for managing API traffic effectively.
 
 ---
 
 ### Future Updates:
 - Detailed designs for rate-limiting policies and caching mechanisms.
-- Performance metrics monitoring setup and integration with Prometheus/Grafana.
 - gRPC and WebSocket support diagrams (future extensions).
 
 ---
 
 ### Final Notes:
-These diagrams and descriptions provide an overview of ThrottleX’s system architecture. Project is still in design stages and very very early development. As the project evolves, this documentation will be updated to reflect new features and enhancements.
+These diagrams and descriptions provide an overview of ThrottleX’s system architecture. The project is still in the design stages and very early development. As the project evolves, this documentation will be updated to reflect new features and enhancements.
+
